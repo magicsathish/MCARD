@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" />
+  <title>MCARD v2.3.0 — Gold &amp; Platinum Edition</title>
+  <style>
+    :root {
+      --bg-top: #0f172a;
+      --bg-bottom: #020617;
+      --card-bg-1: rgba(28, 28, 30, 0.94);
+      --card-bg-2: rgba(10, 12, 18, 0.98);
+      --surface-row: rgba(15, 23, 42, 0.78);
+      --gold-a: #bf953f;
+      --gold-b: #fcf6ba;
+      --gold-c: #b38728;
+      --gold-d: #fbf5b7;
+      --gold-e: #aa771c;
+      --gold-border: rgba(212, 175, 55, 0.36);
+      --plat-border: rgba(226, 232, 240, 0.2);
+      --text-main: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Tamil", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background: radial-gradient(circle at top, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    }
+
+    /* Ambient Background Orbs (Gold & Platinum glow) */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(64px);
+      z-index: 0;
+    }
+    .orb-gold {
+      top: 28px;
+      left: 16px;
+      width: 220px;
+      height: 220px;
+      background: rgba(251, 191, 36, 0.11);
+    }
+    .orb-plat {
+      bottom: 24px;
+      right: 16px;
+      width: 250px;
+      height: 250px;
+      background: rgba(203, 213, 225, 0.09);
+    }
+
+    /* Metallic Glass Card Surface */
+    .glass-card {
+      position: relative;
+      background: linear-gradient(145deg, var(--card-bg-1) 0%, var(--card-bg-2) 100%);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--gold-border);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-radius: 26px;
+      overflow: hidden;
+    }
+
+    .gold-text {
+      background: linear-gradient(135deg, var(--gold-a), var(--gold-b), var(--gold-c), var(--gold-d), var(--gold-e));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+
+    /* Shimmer Animation */
+    @keyframes shimmer {
+      0% { transform: translateX(-160%) rotate(25deg); }
+      100% { transform: translateX(280%) rotate(25deg); }
+    }
+    .shimmer-effect::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 50%;
+      height: 200%;
+      background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0) 100%);
+      animation: shimmer 3.6s infinite;
+      pointer-events: none;
+    }
+
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes cardEnter {
+      from { opacity: 0; transform: scale(0.94) translateY(16px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* 1. ENTRY SCREEN (Ultra-clean: MS monogram + title only, tap anywhere) */
+    #entryScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: pointer;
+      user-select: none;
+      text-align: center;
+      background: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+    }
+    #entryScreen.hidden { display: none; }
+
+    .entry-box {
+      width: 100%;
+      max-width: 350px;
+      padding: 40px 28px;
+      transition: transform 0.16s ease;
+    }
+    #entryScreen:active .entry-box { transform: scale(0.96); }
+
+    .entry-ring {
+      width: 86px;
+      height: 86px;
+      margin: 0 auto 22px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(135deg, #fcd34d, #fef9c3, #d97706);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+    }
+    .entry-ring-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #09090b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+    }
+
+    .entry-title {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+    .entry-sub {
+      margin: 0 0 18px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+    }
+    .entry-divider {
+      width: 56px;
+      height: 1px;
+      margin: 0 auto 18px;
+      background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.65), transparent);
+    }
+    .entry-hint {
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      animation: pulseText 2.2s infinite ease-in-out;
+    }
+
+    /* 2. FULLSCREEN VISITING CARD VIEW (NO Close button, NO Fullscreen button) */
+    #cardScreen {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 420px;
+      perspective: 1100px;
+      animation: cardEnter 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    #cardScreen.hidden { display: none; }
+
+    .card-body {
+      padding: 26px 20px 22px;
+      transform-style: preserve-3d;
+      transition: transform 0.18s ease-out;
+      will-change: transform;
+    }
+
+    /* Dynamic Pointer-reactive metallic sheen */
+    .card-sheen {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 30%), rgba(254, 240, 138, 0.14), rgba(226, 232, 240, 0.05) 45%, transparent 72%);
+    }
+    .card-body.tilting .card-sheen { opacity: 1; }
+
+    .card-glow-tr {
+      position: absolute;
+      top: -64px;
+      right: -64px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(251, 191, 36, 0.11);
+      filter: blur(40px);
+      pointer-events: none;
+    }
+    .card-glow-bl {
+      position: absolute;
+      bottom: -64px;
+      left: -64px;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: rgba(226, 232, 240, 0.09);
+      filter: blur(40px);
+      pointer-events: none;
+    }
+
+    .profile-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .avatar-ring {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      padding: 2px;
+      background: linear-gradient(45deg, #f59e0b, #fef9c3, #cbd5e1);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.75);
+      margin-bottom: 12px;
+    }
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #09090b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 29px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+    }
+
+    .owner-name {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.2;
+    }
+    .owner-role {
+      margin: 5px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-sub);
+    }
+    .brand-pill {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      color: #fde68a;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* Contact Info Rows */
+    .info-list {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 15px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: var(--surface-row);
+      border: 1px solid var(--plat-border);
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.14s ease;
+    }
+    .info-row:active { border-color: rgba(251, 191, 36, 0.55); transform: scale(0.99); }
+
+    .info-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(251, 191, 36, 0.11);
+      color: #fcd34d;
+    }
+    .info-icon.plat {
+      background: rgba(226, 232, 240, 0.11);
+      color: #e2e8f0;
+    }
+
+    .info-text { min-width: 0; flex: 1; }
+    .info-label {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 1px;
+    }
+    .info-val {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Primary 2 Buttons (Gold Call + Platinum Save Contact) */
+    .primary-actions {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 9px;
+    }
+
+    .btn-metallic {
+      appearance: none;
+      border: 0;
+      border-radius: 15px;
+      min-height: 46px;
+      padding: 11px 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease;
+    }
+    .btn-metallic:active { transform: scale(0.96); }
+
+    .btn-gold {
+      background: linear-gradient(90deg, #f59e0b, #fef08a, #f59e0b);
+      color: #09090b;
+    }
+    .btn-platinum {
+      background: linear-gradient(90deg, #cbd5e1, #ffffff, #cbd5e1);
+      color: #09090b;
+    }
+
+    /* Secondary Share Row (QR Code + Share Card) */
+    .share-actions {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .btn-subtle {
+      appearance: none;
+      border: 1px solid var(--gold-border);
+      background: rgba(251, 191, 36, 0.08);
+      color: #fde68a;
+      border-radius: 13px;
+      min-height: 40px;
+      padding: 8px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn-subtle.plat {
+      border-color: var(--plat-border);
+      background: rgba(226, 232, 240, 0.08);
+      color: #e2e8f0;
+    }
+    .btn-subtle:active { transform: scale(0.96); }
+
+    /* Quick Connect Link Buttons Section */
+    .section-label {
+      position: relative;
+      z-index: 1;
+      margin: 0 0 9px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .links-grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+
+    .link-btn {
+      appearance: none;
+      border: 1px solid var(--plat-border);
+      background: rgba(15, 23, 42, 0.78);
+      color: var(--text-main);
+      border-radius: 14px;
+      min-height: 60px;
+      padding: 7px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.14s ease;
+    }
+    .link-btn:active { transform: scale(0.94); border-color: rgba(251, 191, 36, 0.55); }
+    .link-btn svg { width: 19px; height: 19px; color: #fde68a; }
+    .link-btn.tone-green svg { color: #86efac; }
+    .link-btn.tone-pink svg { color: #f9a8d4; }
+    .link-btn.tone-blue svg { color: #93c5fd; }
+    .link-btn.tone-red svg { color: #fca5a5; }
+
+    .card-footer {
+      position: relative;
+      z-index: 1;
+      padding-top: 11px;
+      border-top: 1px solid rgba(226, 232, 240, 0.12);
+      text-align: center;
+      font-size: 9.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Bottom Sheet Overlays (QR Share & TV Shows) */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sheet-panel {
+      width: 100%;
+      max-width: 420px;
+      padding: 20px 18px max(18px, env(safe-area-inset-bottom));
+      border-radius: 24px;
+      background: linear-gradient(145deg, rgba(20, 24, 34, 0.98) 0%, rgba(10, 12, 18, 0.99) 100%);
+      border: 1px solid var(--gold-border);
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.75);
+      transform: translateY(20px);
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .sheet-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+    .sheet-close {
+      appearance: none;
+      border: 1px solid var(--plat-border);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    /* QR Display */
+    .qr-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+    .qr-frame {
+      padding: 12px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      display: inline-flex;
+    }
+    #qrCanvas {
+      width: 210px;
+      height: 210px;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .qr-caption {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    /* TV Episodes List */
+    .video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .video-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--plat-border);
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.2s ease, transform 0.14s ease;
+    }
+    .video-item:active { border-color: rgba(252, 165, 165, 0.65); transform: scale(0.99); }
+    .video-meta { min-width: 0; flex: 1; }
+    .video-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #fca5a5;
+      margin-bottom: 2px;
+    }
+    .video-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .video-dur {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .video-play {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 14px);
+      z-index: 60;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #fde047;
+      color: #09090b;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 360px) {
+      .card-body { padding: 20px 14px 18px; }
+      .links-grid { gap: 6px; }
+      .link-btn { font-size: 9.2px; min-height: 56px; }
+      #qrCanvas { width: 190px; height: 190px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .shimmer-effect::after, .entry-hint { animation: none; }
+      #cardScreen { animation: none; }
+      .card-body { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb orb-gold" aria-hidden="true"></div>
+  <div class="orb orb-plat" aria-hidden="true"></div>
+
+  <!-- 1. ENTRY SCREEN (Tap ANYWHERE to enter Fullscreen & reveal card) -->
+  <section id="entryScreen" role="button" tabindex="0" aria-label="MCARD Gold & Platinum Edition. Tap anywhere to open.">
+    <div class="shimmer-effect glass-card entry-box">
+      <div class="entry-ring" aria-hidden="true">
+        <div class="entry-ring-inner gold-text">MS</div>
+      </div>
+      <h1 class="entry-title gold-text">MCARD</h1>
+      <p class="entry-sub">Gold &amp; Platinum Edition</p>
+      <div class="entry-divider" aria-hidden="true"></div>
+      <p class="entry-hint">Tap anywhere to open</p>
+    </div>
+  </section>
+
+  <!-- 2. FULLSCREEN VISITING CARD VIEW (NO Close / Fullscreen toggle buttons) -->
+  <main id="cardScreen" class="hidden" aria-label="Digital Visiting Card">
+    <article class="glass-card card-body" id="cardTilt">
+      <div class="card-sheen" aria-hidden="true"></div>
+      <div class="card-glow-tr" aria-hidden="true"></div>
+      <div class="card-glow-bl" aria-hidden="true"></div>
+
+      <header class="profile-head">
+        <div class="avatar-ring" aria-hidden="true">
+          <div class="avatar-inner gold-text" id="cardAvatar">MS</div>
+        </div>
+        <h2 class="owner-name gold-text" id="cardName">P. Sathish Kumar</h2>
+        <p class="owner-role" id="cardRole">Magic Sathish • Creator</p>
+        <span class="brand-pill" id="cardBrand">Avatar Magic Events</span>
+      </header>
+
+      <section class="info-list" aria-label="Contact Information">
+        <a id="phoneRow" href="tel:+919994129179" class="info-row">
+          <div class="info-icon" aria-hidden="true">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          </div>
+          <div class="info-text">
+            <div class="info-label">Phone</div>
+            <div class="info-val" id="phoneText">+91 99941 29179</div>
+          </div>
+        </a>
+
+        <a id="emailRow" href="mailto:avatarmagicevents@gmail.com" class="info-row">
+          <div class="info-icon plat" aria-hidden="true">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
+          </div>
+          <div class="info-text">
+            <div class="info-label">Email</div>
+            <div class="info-val" id="emailText">avatarmagicevents@gmail.com</div>
+          </div>
+        </a>
+
+        <div id="locationRow" class="info-row" role="button" tabindex="0">
+          <div class="info-icon" aria-hidden="true">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.5"/></svg>
+          </div>
+          <div class="info-text">
+            <div class="info-label">Location</div>
+            <div class="info-val" id="locationText">No: B 55, Ashok Nagar, Tirupattur 635601</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Primary Call + Save Contact -->
+      <div class="primary-actions">
+        <a id="callBtn" href="tel:+919994129179" class="btn-metallic btn-gold">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+          Call
+        </a>
+        <button id="saveVcfBtn" type="button" class="btn-metallic btn-platinum">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+          Save Contact
+        </button>
+      </div>
+
+      <!-- Offline QR Share + Web Share -->
+      <div class="share-actions">
+        <button id="qrBtn" type="button" class="btn-subtle">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 21h3"/></svg>
+          QR Share
+        </button>
+        <button id="shareBtn" type="button" class="btn-subtle plat">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/></svg>
+          Share Card
+        </button>
+      </div>
+
+      <!-- Social & Quick Link Buttons -->
+      <p class="section-label">Connect &amp; Links</p>
+      <nav class="links-grid" id="linksGrid" aria-label="Social and Quick Links"></nav>
+
+      <footer class="card-footer">
+        MCARD v2.3.0 • 100% Offline Edition
+      </footer>
+    </article>
+  </main>
+
+  <!-- OFFLINE QR CODE SHARE SHEET -->
+  <div class="sheet-backdrop" id="qrSheet" role="dialog" aria-modal="true" aria-labelledby="qrSheetTitle">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h3 class="sheet-title gold-text" id="qrSheetTitle">Offline QR Contact</h3>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+      </div>
+      <div class="qr-wrap">
+        <div class="qr-frame">
+          <canvas id="qrCanvas" width="245" height="245" aria-label="vCard QR Code"></canvas>
+        </div>
+        <p class="qr-caption">கேமராவால் ஸ்கேன் செய்தால் <strong>P. Sathish Kumar</strong> கான்டாக்ட் நேரடியாக சேமிக்கப்படும் (இன்டர்நெட் தேவையில்லை).</p>
+        <button type="button" id="qrSaveBtn" class="btn-metallic btn-gold" style="width:100%; min-height:44px;">
+          Download .vcf Contact
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TV SHOWS & YOUTUBE BROADCASTS SHEET -->
+  <div class="sheet-backdrop" id="tvSheet" role="dialog" aria-modal="true" aria-labelledby="tvSheetTitle">
+    <div class="sheet-panel">
+      <div class="sheet-head">
+        <h3 class="sheet-title gold-text" id="tvSheetTitle">YouTube &amp; TV Shows</h3>
+        <button type="button" class="sheet-close" data-close-sheet aria-label="Close">×</button>
+      </div>
+      <a href="https://www.youtube.com/user/magicsathish" target="_blank" rel="noopener noreferrer" class="btn-metallic btn-gold" style="width:100%; min-height:42px; margin-bottom:12px;">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+        Open YouTube Channel (magicsathish)
+      </a>
+      <div class="video-list" id="tvList"></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // VERIFIED CONFIG (All real links recovered from Avatar Magic
+      // Events Master Skeleton V1.2.1 & uploaded MCARD specs)
+      // ============================================================
+      const MCARD_CONFIG = {
+        monogram: 'MS',
+        name: 'P. Sathish Kumar',
+        role: 'Magic Sathish • Creator',
+        brand: 'Avatar Magic Events',
+        phone: '+91 99941 29179',
+        email: 'avatarmagicevents@gmail.com',
+        location: 'No: B 55, Near Post Office, Ashok Nagar, Shivshaktinagar, Tirupattur - 635601, Tamil Nadu',
+        instagram: 'https://www.instagram.com/magicsathish',
+        tvShows: [
+          { badge: 'Vijay TV Broadcast', title: 'Magic Sathish on Vijay TV', duration: '7m 01s', url: 'https://youtu.be/t7zMDQSsgCw' },
+          { badge: 'Chutty TV • Part 1', title: 'Kids Wonder & Coin Miracle', duration: '3m 38s', url: 'https://youtu.be/tcEfnXkzqZE' },
+          { badge: 'Chutty TV • Part 2', title: 'Interactive Close-Up Mystery', duration: '7m 37s', url: 'https://youtu.be/hmxMZkfWgQY' },
+          { badge: 'Chutty TV • Part 3', title: 'Coin Bite & Vanishing Box', duration: '4m 40s', url: 'https://youtu.be/WOJU1aYxZi4' }
+        ],
+        links: [
+          {
+            id: 'whatsapp',
+            label: 'WhatsApp',
+            url: 'https://wa.me/919994129179',
+            tone: 'tone-green',
+            icon: '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>'
+          },
+          {
+            id: 'instagram',
+            label: 'Instagram',
+            url: 'https://www.instagram.com/magicsathish',
+            tone: 'tone-pink',
+            icon: '<rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>'
+          },
+          {
+            id: 'facebook_brand',
+            label: 'FB Magic',
+            url: 'https://www.facebook.com/avatarmagic',
+            tone: 'tone-blue',
+            icon: '<path d="M18 2h-3a5 5 0 00-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 011-1h3z"/>'
+          },
+          {
+            id: 'facebook_rocks',
+            label: 'FB Rocks',
+            url: 'https://www.facebook.com/magicsathishrocks',
+            tone: 'tone-blue',
+            icon: '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0114 0"/>'
+          },
+          {
+            id: 'tvshows',
+            label: 'TV Shows',
+            action: 'tv',
+            tone: 'tone-red',
+            icon: '<rect x="2" y="5" width="20" height="14" rx="4"/><polygon points="10 9 15 12 10 15 10 9"/>'
+          },
+          {
+            id: 'email',
+            label: 'Email',
+            url: 'mailto:avatarmagicevents@gmail.com',
+            tone: '',
+            icon: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/>'
+          },
+          {
+            id: 'map',
+            label: 'Map / Biz',
+            url: 'https://share.google/T51uoqJ2au4VST3Ex',
+            tone: '',
+            icon: '<path d="M12 21s-6-5.33-6-10a6 6 0 1112 0c0 4.67-6 10-6 10z"/><circle cx="12" cy="11" r="2.5"/>'
+          },
+          {
+            id: 'copy',
+            label: 'Copy',
+            action: 'copy',
+            tone: '',
+            icon: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>'
+          }
+        ]
+      };
+
+      const entryScreen = document.getElementById('entryScreen');
+      const cardScreen = document.getElementById('cardScreen');
+      const cardTilt = document.getElementById('cardTilt');
+      const linksGrid = document.getElementById('linksGrid');
+      const qrSheet = document.getElementById('qrSheet');
+      const tvSheet = document.getElementById('tvSheet');
+      const tvList = document.getElementById('tvList');
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function haptic(ms = 14) {
+        try { if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {}
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+      }
+
+      function enterFullscreen() {
+        const docEl = document.documentElement;
+        if (docEl.requestFullscreen) {
+          docEl.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+        } else if (docEl.webkitRequestFullscreen) {
+          docEl.webkitRequestFullscreen();
+        }
+      }
+
+      function openCard() {
+        haptic(18);
+        enterFullscreen();
+        entryScreen.classList.add('hidden');
+        cardScreen.classList.remove('hidden');
+        try { window.history.pushState({ mcard: 'open' }, ''); } catch (_) {}
+      }
+
+      entryScreen.addEventListener('click', openCard);
+      entryScreen.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openCard();
+        }
+      });
+
+      function closeAllSheets() {
+        qrSheet.classList.remove('open');
+        tvSheet.classList.remove('open');
+      }
+
+      function openSheet(sheetEl) {
+        haptic(12);
+        closeAllSheets();
+        sheetEl.classList.add('open');
+        try { window.history.pushState({ mcard: 'sheet' }, ''); } catch (_) {}
+      }
+
+      // Native OS Back gesture closes sheet first, otherwise returns to entry screen
+      window.addEventListener('popstate', () => {
+        if (qrSheet.classList.contains('open') || tvSheet.classList.contains('open')) {
+          closeAllSheets();
+          return;
+        }
+        cardScreen.classList.add('hidden');
+        entryScreen.classList.remove('hidden');
+      });
+
+      document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          haptic(10);
+          closeAllSheets();
+        });
+      });
+      [qrSheet, tvSheet].forEach((backdrop) => {
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) closeAllSheets();
+        });
+      });
+
+      // 3D Metallic Tilt Sheen (respects reduced motion)
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduceMotion && cardTilt) {
+        const updateTilt = (clientX, clientY) => {
+          const rect = cardTilt.getBoundingClientRect();
+          const x = (clientX - rect.left) / rect.width;
+          const y = (clientY - rect.top) / rect.height;
+          const rx = (0.5 - y) * 7;
+          const ry = (x - 0.5) * 8;
+          cardTilt.classList.add('tilting');
+          cardTilt.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          cardTilt.style.setProperty('--mx', `${(x * 100).toFixed(1)}%`);
+          cardTilt.style.setProperty('--my', `${(y * 100).toFixed(1)}%`);
+        };
+        const resetTilt = () => {
+          cardTilt.classList.remove('tilting');
+          cardTilt.style.transform = 'rotateX(0deg) rotateY(0deg)';
+        };
+        cardTilt.addEventListener('pointermove', (e) => {
+          if (e.pointerType === 'mouse' || e.buttons > 0) updateTilt(e.clientX, e.clientY);
+        });
+        cardTilt.addEventListener('pointerleave', resetTilt);
+        cardTilt.addEventListener('pointerup', resetTilt);
+        cardTilt.addEventListener('pointercancel', resetTilt);
+      }
+
+      // Build compact vCard 3.0 string (used for .vcf download & QR code)
+      function buildVcard(compact = false) {
+        const tel = MCARD_CONFIG.phone.replace(/[^\d+]/g, '');
+        if (compact) {
+          return [
+            'BEGIN:VCARD',
+            'VERSION:3.0',
+            `FN:${MCARD_CONFIG.name}`,
+            `ORG:${MCARD_CONFIG.brand}`,
+            'TITLE:Magic Sathish',
+            `TEL:${tel}`,
+            `EMAIL:${MCARD_CONFIG.email}`,
+            `URL:${MCARD_CONFIG.instagram}`,
+            'END:VCARD'
+          ].join('\n');
+        }
+        return [
+          'BEGIN:VCARD',
+          'VERSION:3.0',
+          `FN:${MCARD_CONFIG.name}`,
+          `ORG:${MCARD_CONFIG.brand}`,
+          `TITLE:${MCARD_CONFIG.role}`,
+          `TEL;TYPE=CELL,VOICE:${tel}`,
+          `EMAIL;TYPE=INTERNET:${MCARD_CONFIG.email}`,
+          `ADR;TYPE=WORK:;;${MCARD_CONFIG.location};;;;`,
+          `URL:${MCARD_CONFIG.instagram}`,
+          'END:VCARD'
+        ].join('\r\n');
+      }
+
+      function buildShareText() {
+        return [
+          `${MCARD_CONFIG.name} (${MCARD_CONFIG.role})`,
+          MCARD_CONFIG.brand,
+          `Phone: ${MCARD_CONFIG.phone}`,
+          `Email: ${MCARD_CONFIG.email}`,
+          `Location: ${MCARD_CONFIG.location}`,
+          `WhatsApp: https://wa.me/919994129179`,
+          `Instagram: ${MCARD_CONFIG.instagram}`,
+          `Facebook: https://www.facebook.com/avatarmagic`,
+          `YouTube: https://www.youtube.com/user/magicsathish`,
+          `Google Business: https://share.google/T51uoqJ2au4VST3Ex`
+        ].join('\n');
+      }
+
+      function copyDetails() {
+        haptic(12);
+        const txt = buildShareText();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt)
+            .then(() => showToast('தகவல் & லிங்க்ஸ் நகலெடுக்கப்பட்டது!'))
+            .catch(() => fallbackCopy(txt));
+        } else {
+          fallbackCopy(txt);
+        }
+      }
+
+      function fallbackCopy(txt) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('தகவல் & லிங்க்ஸ் நகலெடுக்கப்பட்டது!'); } catch (_) { showToast('Copy unavailable'); }
+        ta.remove();
+      }
+
+      document.getElementById('locationRow').addEventListener('click', copyDetails);
+
+      function saveVcf() {
+        haptic(16);
+        const blob = new Blob([buildVcard(false)], { type: 'text/vcard;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'P_Sathish_Kumar_MCARD.vcf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('.vcf கான்டாக்ட் சேமிக்கப்பட்டது!');
+      }
+
+      document.getElementById('saveVcfBtn').addEventListener('click', saveVcf);
+      document.getElementById('qrSaveBtn').addEventListener('click', saveVcf);
+
+      // Web Share API (with copy fallback)
+      document.getElementById('shareBtn').addEventListener('click', async () => {
+        haptic(14);
+        const text = buildShareText();
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: `${MCARD_CONFIG.name} — ${MCARD_CONFIG.brand}`,
+              text
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+        copyDetails();
+      });
+
+      // ============================================================
+      // PURE-JS OFFLINE QR CODE GENERATOR (ISO/IEC 18004, Byte Mode,
+      // ECC Level L, Versions 1..10 — verified with pyzbar/cv2)
+      // ============================================================
+      function generateQrMatrix(text) {
+        const bytes = Array.from(new TextEncoder().encode(text));
+        const SPECS = [
+          null,
+          [1,  21,  19,  7, 1, 19, 0,  0, []],
+          [2,  25,  34, 10, 1, 34, 0,  0, [6, 18]],
+          [3,  29,  55, 15, 1, 55, 0,  0, [6, 22]],
+          [4,  33,  80, 20, 1, 80, 0,  0, [6, 26]],
+          [5,  37, 108, 26, 1, 108, 0, 0, [6, 30]],
+          [6,  41, 136, 18, 2, 68, 0,  0, [6, 34]],
+          [7,  45, 156, 20, 2, 78, 0,  0, [6, 22, 38]],
+          [8,  49, 194, 24, 2, 97, 0,  0, [6, 24, 42]],
+          [9,  53, 232, 30, 2, 116, 0, 0, [6, 26, 46]],
+          [10, 57, 274, 18, 2, 68, 2, 69, [6, 28, 50]]
+        ];
+
+        let spec = null;
+        for (let v = 1; v < SPECS.length; v++) {
+          const countBits = v <= 9 ? 8 : 16;
+          if (4 + countBits + bytes.length * 8 <= SPECS[v][2] * 8) {
+            spec = SPECS[v];
+            break;
+          }
+        }
+        if (!spec) throw new Error('QR payload too large');
+        const [ver, size, totalData, eccLen, b1, d1, b2, d2, align] = spec;
+
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+        const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+
+        function rsEncode(data, eccCount) {
+          let poly = [1];
+          for (let i = 0; i < eccCount; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], EXP[i]);
+            }
+            poly = next;
+          }
+          const res = new Uint8Array(data.length + eccCount);
+          res.set(data);
+          for (let i = 0; i < data.length; i++) {
+            const factor = res[i];
+            if (factor !== 0) {
+              for (let j = 0; j < poly.length; j++) res[i + j] ^= gfMul(poly[j], factor);
+            }
+          }
+          return Array.from(res.slice(data.length));
+        }
+
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, ver <= 9 ? 8 : 16);
+        for (const b of bytes) pushBits(b, 8);
+        const maxBits = totalData * 8;
+        for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCW = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let v = 0;
+          for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          dataCW.push(v);
+        }
+        const padBytes = [0xec, 0x11];
+        let pi = 0;
+        while (dataCW.length < totalData) dataCW.push(padBytes[pi++ % 2]);
+
+        const dataBlocks = [], eccBlocks = [];
+        let offset = 0;
+        for (let i = 0; i < b1; i++) {
+          const blk = dataCW.slice(offset, offset + d1); offset += d1;
+          dataBlocks.push(blk); eccBlocks.push(rsEncode(blk, eccLen));
+        }
+        for (let i = 0; i < b2; i++) {
+          const blk = dataCW.slice(offset, offset + d2); offset += d2;
+          dataBlocks.push(blk); eccBlocks.push(rsEncode(blk, eccLen));
+        }
+
+        const finalCW = [];
+        const maxDataLen = Math.max(d1, d2);
+        for (let i = 0; i < maxDataLen; i++) for (const blk of dataBlocks) if (i < blk.length) finalCW.push(blk[i]);
+        for (let i = 0; i < eccLen; i++) for (const blk of eccBlocks) finalCW.push(blk[i]);
+
+        const mod = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+        const reserved = Array.from({ length: size }, () => new Uint8Array(size));
+        const setFixed = (r, c, v) => { mod[r][c] = v ? 1 : 0; reserved[r][c] = 1; };
+
+        const placeFinder = (r0, c0) => {
+          for (let dr = -1; dr <= 7; dr++) {
+            for (let dc = -1; dc <= 7; dc++) {
+              const r = r0 + dr, c = c0 + dc;
+              if (r < 0 || r >= size || c < 0 || c >= size) continue;
+              const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+              setFixed(r, c, inBox && (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)));
+            }
+          }
+        };
+        placeFinder(0, 0);
+        placeFinder(0, size - 7);
+        placeFinder(size - 7, 0);
+
+        for (let i = 8; i < size - 8; i++) {
+          setFixed(6, i, i % 2 === 0);
+          setFixed(i, 6, i % 2 === 0);
+        }
+        for (const ar of align) {
+          for (const ac of align) {
+            if ((ar === 6 && ac === 6) || (ar === 6 && ac === size - 7) || (ar === size - 7 && ac === 6)) continue;
+            for (let dr = -2; dr <= 2; dr++) {
+              for (let dc = -2; dc <= 2; dc++) {
+                setFixed(ar + dr, ac + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+              }
+            }
+          }
+        }
+        setFixed(size - 8, 8, 1);
+
+        for (let i = 0; i < 9; i++) {
+          if (i !== 6) { reserved[8][i] = 1; reserved[i][8] = 1; }
+        }
+        for (let i = 0; i < 8; i++) {
+          reserved[8][size - 1 - i] = 1; reserved[size - 1 - i][8] = 1;
+        }
+        if (ver >= 7) {
+          for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+            reserved[i][size - 11 + j] = 1; reserved[size - 11 + j][i] = 1;
+          }
+        }
+
+        const allBits = [];
+        for (const cw of finalCW) for (let i = 7; i >= 0; i--) allBits.push((cw >>> i) & 1);
+        let bi = 0, upward = true;
+        for (let col = size - 1; col > 0; col -= 2) {
+          if (col === 6) col--;
+          for (let step = 0; step < size; step++) {
+            const r = upward ? (size - 1 - step) : step;
+            for (let dc = 0; dc < 2; dc++) {
+              const c = col - dc;
+              if (!reserved[r][c]) mod[r][c] = bi < allBits.length ? allBits[bi++] : 0;
+            }
+          }
+          upward = !upward;
+        }
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!reserved[r][c] && ((r + c) % 2 === 0)) mod[r][c] ^= 1;
+          }
+        }
+
+        const fmt = 0x77c4; // ECC L + Mask 0
+        const fBit = (i) => (fmt >>> i) & 1;
+        const tlR = [8, 8, 8, 8, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0];
+        const tlC = [0, 1, 2, 3, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8];
+        for (let i = 0; i < 15; i++) mod[tlR[i]][tlC[i]] = fBit(14 - i);
+        for (let i = 0; i < 7; i++) mod[size - 1 - i][8] = fBit(14 - i);
+        for (let i = 0; i < 8; i++) mod[8][size - 8 + i] = fBit(7 - i);
+
+        if (ver >= 7) {
+          let rem = ver << 12;
+          for (let i = 17; i >= 12; i--) if ((rem >>> i) & 1) rem ^= (0x1f25 << (i - 12));
+          const vInfo = (ver << 12) | rem;
+          for (let i = 0; i < 18; i++) {
+            const bit = (vInfo >>> i) & 1;
+            const a = Math.floor(i / 3), b = (i % 3) + size - 11;
+            mod[a][b] = bit; mod[b][a] = bit;
+          }
+        }
+        return mod;
+      }
+
+      let qrRendered = false;
+      function renderVcardQr() {
+        if (qrRendered) return;
+        const canvas = document.getElementById('qrCanvas');
+        const mat = generateQrMatrix(buildVcard(true));
+        const n = mat.length;
+        const scale = 5;
+        const margin = 2;
+        const pxSize = (n + margin * 2) * scale;
+        canvas.width = pxSize;
+        canvas.height = pxSize;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, pxSize, pxSize);
+        ctx.fillStyle = '#09090b';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (mat[r][c] === 1) {
+              ctx.fillRect((c + margin) * scale, (r + margin) * scale, scale, scale);
+            }
+          }
+        }
+        qrRendered = true;
+      }
+
+      document.getElementById('qrBtn').addEventListener('click', () => {
+        try {
+          renderVcardQr();
+          openSheet(qrSheet);
+        } catch (_) {
+          showToast('QR generate error');
+        }
+      });
+
+      // Render TV Shows Sheet
+      MCARD_CONFIG.tvShows.forEach((show) => {
+        const a = document.createElement('a');
+        a.className = 'video-item';
+        a.href = show.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.innerHTML = `
+          <div class="video-meta">
+            <div class="video-badge">${show.badge}</div>
+            <div class="video-name">${show.title}</div>
+            <div class="video-dur">Duration: ${show.duration}</div>
+          </div>
+          <div class="video-play" aria-hidden="true">
+            <svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          </div>
+        `;
+        tvList.appendChild(a);
+      });
+
+      // Render Quick Link Buttons dynamically from MCARD_CONFIG
+      MCARD_CONFIG.links.forEach((item) => {
+        const btn = document.createElement(item.url ? 'a' : 'button');
+        btn.className = `link-btn ${item.tone || ''}`.trim();
+
+        if (item.url) {
+          btn.href = item.url;
+          if (/^https?:/i.test(item.url)) {
+            btn.target = '_blank';
+            btn.rel = 'noopener noreferrer';
+          }
+          btn.addEventListener('click', () => haptic(10));
+        } else {
+          btn.type = 'button';
+          btn.addEventListener('click', () => {
+            if (item.action === 'copy') {
+              copyDetails();
+            } else if (item.action === 'tv') {
+              openSheet(tvSheet);
+            }
+          });
+        }
+
+        btn.innerHTML = `<svg fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">${item.icon}</svg><span>${item.label}</span>`;
+        linksGrid.appendChild(btn);
+      });
+      // Register offline Service Worker on HTTPS/localhost (GitHub Pages PWA)
+      if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Hook for Android native .mcard file intent bridge
+      window.MCARD_OPEN_BASE64 = (b64, fileName) => {
+        try {
+          if (typeof b64 === 'string' && b64.length > 0) {
+            showToast(`Opened: ${fileName || 'MCARD file'}`);
+          }
+        } catch (_) {}
+      };
+    })();
+  </script>
+</body>
+</html>

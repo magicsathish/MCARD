@@ -1,0 +1,40 @@
+{
+  "format": "MCARD_v1.0",
+  "version": "2.3.0",
+  "brand": "Avatar Magic Events",
+  "name": "P. Sathish Kumar",
+  "role": "Magic Sathish • Creator",
+  "phone": "+91 99941 29179",
+  "email": "avatarmagicevents@gmail.com",
+  "address": "No: B 55, Near Post Office, Ashok Nagar, Shivshaktinagar, Tirupattur - 635601, Tamil Nadu",
+  "links": {
+    "whatsapp": "https://wa.me/919994129179",
+    "instagram": "https://www.instagram.com/magicsathish",
+    "facebook_brand": "https://www.facebook.com/avatarmagic",
+    "facebook_personal": "https://www.facebook.com/magicsathishrocks",
+    "youtube_channel": "https://www.youtube.com/user/magicsathish",
+    "google_business": "https://share.google/T51uoqJ2au4VST3Ex",
+    "tv_shows": [
+      {
+        "title": "Magic Sathish on Vijay TV",
+        "duration": "7m 01s",
+        "url": "https://youtu.be/t7zMDQSsgCw"
+      },
+      {
+        "title": "Chutty TV Part 1",
+        "duration": "3m 38s",
+        "url": "https://youtu.be/tcEfnXkzqZE"
+      },
+      {
+        "title": "Chutty TV Part 2",
+        "duration": "7m 37s",
+        "url": "https://youtu.be/hmxMZkfWgQY"
+      },
+      {
+        "title": "Chutty TV Part 3",
+        "duration": "4m 40s",
+        "url": "https://youtu.be/WOJU1aYxZi4"
+      }
+    ]
+  }
+}
