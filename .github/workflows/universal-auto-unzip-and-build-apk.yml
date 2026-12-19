@@ -1,0 +1,203 @@
+# Workflow Version: v3.0.1 (Smart Zero-Touch Auto-Detect)
+name: universal-auto-unzip-and-build-apk
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'README.md'
+      - '*.extracted'
+      - '*.rejected_*'
+      - '_extracted_zips/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: universal-unzip-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unpack-and-build:
+    name: Universal Auto-Unzip & Build Signed APK (v3.0.1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: 2. Unpack Root ZIP (Safe Merge & Flatten)
+        id: unpack
+        shell: bash
+        run: |
+          set -e
+          ZIP_NAME=$(ls -1t *.zip *.ZIP 2>/dev/null | head -n 1 || true)
+          if [ -z "$ZIP_NAME" ]; then
+            echo "No new root ZIP found; proceeding with existing repository files."
+            exit 0
+          fi
+
+          echo "Found ZIP: $ZIP_NAME"
+          if unzip -Z -1 "$ZIP_NAME" | grep -qE '(^|/)\.\.(/|$)|^/'; then
+            echo "Unsafe path (Zip Slip) detected! Rejecting."
+            mv "$ZIP_NAME" "${ZIP_NAME}.rejected_unsafe_path"
+            exit 1
+          fi
+
+          TEMP_DIR=".temp_extract_stage"
+          rm -rf "$TEMP_DIR"
+          mkdir -p "$TEMP_DIR"
+          unzip -q -o "$ZIP_NAME" -d "$TEMP_DIR"
+          find "$TEMP_DIR" -type l -delete
+          rm -rf "$TEMP_DIR/__MACOSX"
+
+          ITEMS_COUNT=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 | wc -l | tr -d '[:space:]')
+          FIRST_ITEM=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 | head -n 1 || true)
+          SOURCE_DIR="$TEMP_DIR"
+          if [ "$ITEMS_COUNT" -eq 1 ] && [ -n "$FIRST_ITEM" ] && [ -d "$FIRST_ITEM" ]; then
+            echo "Flattening single parent folder: $(basename "$FIRST_ITEM")"
+            SOURCE_DIR="$FIRST_ITEM"
+          fi
+
+          # Preserve existing workflows to avoid GITHUB_TOKEN 403 push error
+          rm -rf "$SOURCE_DIR/.github/workflows"
+
+          shopt -s dotglob nullglob
+          for item in "$SOURCE_DIR"/*; do
+            item_name=$(basename "$item")
+            if [ "$item_name" = ".github" ] && [ -d "$item" ]; then
+              mkdir -p .github
+              cp -rf "$item"/* .github/ 2>/dev/null || true
+            else
+              rm -rf "./$item_name"
+              cp -rf "$item" ./
+            fi
+          done
+          shopt -u dotglob nullglob
+          rm -rf "$TEMP_DIR"
+          mkdir -p _extracted_zips && mv "$ZIP_NAME" "_extracted_zips/$(date +%Y%m%d-%H%M%S)_${ZIP_NAME}"
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto-unpacked $ZIP_NAME [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: 3. Smart Auto-Detect Project, JDK, AGP & Gradle Version
+        id: ver
+        shell: bash
+        run: |
+          GRADLE_FILE=$(ls app/build.gradle* 2>/dev/null | head -n 1 || true)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "has_android=false" >> "$GITHUB_OUTPUT"
+            echo "Web-only / Tool repository detected; skipping Android APK build cleanly."
+            exit 0
+          fi
+          mkdir -p app/src/main/assets
+          if [ -f index.html ] && { [ ! -f app/src/main/assets/index.html ] || [ index.html -nt app/src/main/assets/index.html ]; }; then cp -f index.html app/src/main/assets/index.html; fi
+          VERSION=$(grep -E 'versionName' "$GRADLE_FILE" | head -n 1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1 || true)
+
+          # Auto-detect JDK (21 if requested in Gradle, else 17)
+          JAVA_VER="17"
+          if grep -qE "VERSION_21|jvmTarget[[:space:]]*=?[[:space:]]*[\"']21[\"']|jvmToolchain\(21\)" "$GRADLE_FILE" build.gradle* 2>/dev/null; then
+            JAVA_VER="21"
+          fi
+
+          # Auto-detect Gradle: 1) gradle-wrapper.properties, 2) AGP version map, 3) default 8.11.1
+          GRADLE_VER=""
+          if [ -f gradle/wrapper/gradle-wrapper.properties ]; then
+            GRADLE_VER=$(grep -oE 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?' gradle/wrapper/gradle-wrapper.properties | head -n 1 | sed 's/^gradle-//' || true)
+          fi
+          if [ -z "$GRADLE_VER" ]; then
+            AGP_RAW=$(grep -hEo "(com\.android\.tools\.build:gradle:|com\.android\.application[\"']?\)?[[:space:]]+version[[:space:]]+[\"']|agp[[:space:]]*=[[:space:]]*[\"'])[0-9]+\.[0-9]+(\.[0-9]+)?" build.gradle* settings.gradle* app/build.gradle* gradle/libs.versions.toml 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -n 1 || true)
+            if [ -n "$AGP_RAW" ]; then
+              AGP_MAJ=$(echo "$AGP_RAW" | cut -d. -f1)
+              AGP_MIN=$(echo "$AGP_RAW" | cut -d. -f2)
+              if [ "$AGP_MAJ" -ge 9 ]; then
+                GRADLE_VER="9.0.0"
+              elif [ "$AGP_MAJ" -eq 8 ] && [ "$AGP_MIN" -ge 9 ]; then
+                GRADLE_VER="8.11.1"
+              elif [ "$AGP_MAJ" -eq 8 ] && [ "$AGP_MIN" -ge 7 ]; then
+                GRADLE_VER="8.10.2"
+              elif [ "$AGP_MAJ" -eq 8 ] && [ "$AGP_MIN" -ge 5 ]; then
+                GRADLE_VER="8.7"
+              elif [ "$AGP_MAJ" -eq 8 ] && [ "$AGP_MIN" -ge 3 ]; then
+                GRADLE_VER="8.6"
+              else
+                GRADLE_VER="8.2.1"
+              fi
+              echo "Auto-detected AGP $AGP_RAW -> selected Gradle $GRADLE_VER"
+            fi
+          fi
+          [ -z "$GRADLE_VER" ] && GRADLE_VER="8.11.1"
+
+          echo "has_android=true" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION:-1.0.0}" >> "$GITHUB_OUTPUT"
+          echo "java_ver=$JAVA_VER" >> "$GITHUB_OUTPUT"
+          echo "gradle_ver=$GRADLE_VER" >> "$GITHUB_OUTPUT"
+          echo "Auto-Detect Summary: v${VERSION:-1.0.0} | JDK ${JAVA_VER} | Gradle ${GRADLE_VER}"
+
+      - name: 4. Set up Auto-Detected JDK
+        if: steps.ver.outputs.has_android == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: ${{ steps.ver.outputs.java_ver }}
+
+      - name: 5. Install Auto-Detected Gradle
+        if: steps.ver.outputs.has_android == 'true'
+        run: |
+          GRADLE_VER="${{ steps.ver.outputs.gradle_ver }}"
+          echo "Installing Gradle $GRADLE_VER..."
+          curl -sSL "https://services.gradle.org/distributions/gradle-${GRADLE_VER}-bin.zip" -o /tmp/gradle.zip
+          unzip -q -o /tmp/gradle.zip -d /opt/
+          echo "/opt/gradle-${GRADLE_VER}/bin" >> "$GITHUB_PATH"
+
+      - name: 6. Ensure Consistent Release Keystore
+        if: steps.ver.outputs.has_android == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/release.jks
+            echo "Loaded persistent keystore from RELEASE_KEYSTORE_B64 secret."
+          elif [ -f app/release.jks ] || [ -f release.jks ]; then
+            echo "Using existing repository release.jks (consistent update signature preserved)."
+          else
+            keytool -genkey -v -keystore app/release.jks -alias magicsathish -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "MagicSathish2026" -keypass "MagicSathish2026" \
+              -dname "CN=Magic Sathish, OU=Engineering, O=Magic Sathish, L=Tirupattur, ST=Tamil Nadu, C=IN"
+          fi
+
+      - name: 7. Build Release APK
+        if: steps.ver.outputs.has_android == 'true'
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: 8. Publish Versioned APK to Single Rolling Release (0 MB Quota)
+        if: steps.ver.outputs.has_android == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*-unsigned.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          fi
+          VERSION="${{ steps.ver.outputs.version }}"
+          REPO="${{ github.event.repository.name }}"
+          OUT_APK="/tmp/${REPO}_v${VERSION}.apk"
+          cp -f "$APK_FILE" "$OUT_APK"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest "$OUT_APK" --clobber
+            gh release edit latest --notes "Latest $REPO APK (v$VERSION)"
+          else
+            gh release create latest "$OUT_APK" --title "$REPO (Latest)" --notes "Latest $REPO APK (v$VERSION)"
+          fi
