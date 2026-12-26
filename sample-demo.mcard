@@ -1,0 +1,27 @@
+{
+  "magic": "MCARD01",
+  "spec": "MCARD_v1.0",
+  "meta": {
+    "spec": "MCARD_v1.0",
+    "name": "Your Name",
+    "brand": "Your Business Name",
+    "theme": "gold-platinum",
+    "encrypted": false,
+    "isDemo": true
+  },
+  "payload": {
+    "spec": "MCARD_v1.0",
+    "cardId": "sample-demo-001",
+    "theme": "gold-platinum",
+    "displayName": "Your Name",
+    "monogram": "YN",
+    "role": "Your Role • Demo",
+    "brand": "Your Business Name",
+    "tagline": "Your Digital Business Card — Share with a Tap, QR, or .mcard File",
+    "phone": "+91 00000 00000",
+    "email": "you@example.com",
+    "location": "Your City, State",
+    "website": "https://magicsathish.github.io/MCARD/",
+    "isDemo": true
+  }
+}
